@@ -299,7 +299,7 @@ async function toggleHand() {
   catch (e) {
     console.error(e);
     handOn = false; btn.textContent = "✋ 手でうごかす"; btn.classList.remove("on");
-    alert("カメラか、手の読みとりが使えませんでした");
+    alert(e?.userMessage || "カメラか、手の読みとりが使えませんでした");
     select(m.id);
   }
 }

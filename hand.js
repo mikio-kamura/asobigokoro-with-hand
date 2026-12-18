@@ -31,6 +31,36 @@ export function readHand(L0, aspect = 1) {
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
                [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
+const CAM_TRIES = [
+  { video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false },
+  { video: { facingMode: "user" }, audio: false },
+  { video: true, audio: false },
+];
+const REOPEN = "アプリの中のブラウザで開いているときは、Safari や Chrome で開きなおしてください。";
+
+function camMessage(e) {
+  const n = e?.name || "";
+  if (n === "NoCamera") return `このブラウザではカメラが使えません。${REOPEN}`;
+  if (n === "NotAllowedError" || n === "SecurityError")
+    return `カメラの許可がありません。ブラウザかスマホの設定で、このサイトのカメラを許可してから、もう一度ためしてください。${REOPEN}`;
+  if (n === "NotFoundError" || n === "OverconstrainedError") return "カメラが見つかりませんでした。";
+  if (n === "NotReadableError" || n === "AbortError") return "カメラをひらけませんでした。ほかのアプリがカメラを使っていたら、とじてからもう一度ためしてください。";
+  return "カメラが使えませんでした。";
+}
+
+async function openCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("getUserMedia がない"), { name: "NoCamera" });
+  let err;
+  for (const c of CAM_TRIES) {
+    try { return await navigator.mediaDevices.getUserMedia(c); }
+    catch (e) {
+      err = e;
+      if (e.name === "NotAllowedError" || e.name === "SecurityError") break;
+    }
+  }
+  throw err;
+}
+
 export async function startHand(onHand, onStatus) {
   const box = document.createElement("div");
   box.className = "cam";
@@ -39,20 +69,37 @@ export async function startHand(onHand, onStatus) {
   const video = box.querySelector("video"), canvas = box.querySelector("canvas"), status = box.querySelector(".cam-status");
   const say = t => { status.textContent = t; status.hidden = !t; onStatus?.(t); };
 
+  video.muted = true; video.playsInline = true; video.autoplay = true;
+  const giveUp = () => { video.srcObject?.getTracks().forEach(t => t.stop()); box.remove(); };
+
   try {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
-    await video.play();
+    video.srcObject = await openCamera();
   } catch (e) {
-    say("カメラが使えません");
+    giveUp();
+    e.userMessage = `${camMessage(e)}${e?.name ? `(${e.name})` : ""}`;
     throw e;
   }
-  say("手の読みとりを準備中…");
-  const { FilesetResolver, HandLandmarker } = await import(`${MP}/vision_bundle.mjs`);
-  const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
-  const marker = await HandLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
-    runningMode: "VIDEO", numHands: 1,
+  video.play().catch(() => {
+    say("画面をタップすると、はじまります");
+    window.addEventListener("pointerdown", () => video.play().catch(() => {}), { once: true });
   });
+
+  say("手の読みとりを準備中…");
+  let marker;
+  try {
+    const { FilesetResolver, HandLandmarker } = await import(`${MP}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    const make = delegate => HandLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: MODEL, delegate },
+      runningMode: "VIDEO", numHands: 1,
+    });
+    try { marker = await make("GPU"); }
+    catch (e) { console.warn("GPU で読みとれないので CPU にする", e); marker = await make("CPU"); }
+  } catch (e) {
+    giveUp();
+    e.userMessage = "手の読みとりを準備できませんでした。電波のよいところで、もう一度ためしてください。";
+    throw e;
+  }
   say("手をカメラに見せてください");
 
   const ctx = canvas.getContext("2d");
@@ -60,7 +107,7 @@ export async function startHand(onHand, onStatus) {
   function loop() {
     if (!running) return;
     requestAnimationFrame(loop);
-    if (video.currentTime === last) return;
+    if (video.currentTime === last || !video.videoWidth) return;
     last = video.currentTime;
     const res = marker.detectForVideo(video, performance.now());
     const L = res.landmarks?.[0];
