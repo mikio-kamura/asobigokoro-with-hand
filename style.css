@@ -374,8 +374,8 @@ body[data-mode="erase"] .stage, body[data-mode="write"] .stage { pointer-events:
     width: var(--bw);
     left: calc(var(--bw) + 24px);
   }
-  body[data-mode="flip"] .stage { z-index: 7; pointer-events: none; }
 }
+body[data-mode="flip"] .stage { z-index: 7; pointer-events: none; }
 @media (max-width: 820px) {
   #book .pg { padding: 16px 18px 14px; }
   #book .leaf.done { display: none; }
