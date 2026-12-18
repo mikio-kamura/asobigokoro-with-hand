@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>てであそぶ ── 遊び心の哲学を、手を動かしながら学ぶ</title>
+<meta name="description" content="遊び心の哲学を、手を動かしながら遊ぶように学べるサイト。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="grip" data-version="58">
+  <header class="top">
+    <a class="logo" href="#" id="logo">て<span>で</span>あそぶ<small>遊び心の哲学を、手を動かしながら学ぶ</small></a>
+    <nav class="tabs" id="tabs"></nav>
+    <a class="about-link" href="#about">このサイトについて</a>
+  </header>
+
+  <p class="mode-title" id="modeTitle"></p>
+
+  <main class="stage" id="stage">
+    <div class="frame" id="frame">
+      <svg class="under" id="under" viewBox="0 0 750 1000" preserveAspectRatio="none"></svg>
+      <div class="photo" id="photo"></div>
+      <svg class="over" id="over" viewBox="0 0 750 1000" preserveAspectRatio="none"></svg>
+      <div class="marks" id="marks"></div>
+      <p class="ono" id="ono"></p>
+    </div>
+  </main>
+
+  <aside class="card" id="card" hidden></aside>
+
+  <aside class="mame" id="mame" hidden></aside>
+
+  <section class="book" id="book" hidden></section>
+
+  <div class="pile" id="pile"></div>
+
+  <p class="hint" id="hint"></p>
+  <button class="hand-btn" id="handBtn" type="button">✋ 手でうごかす</button>
+  <aside class="cam-note" id="camNote" hidden>
+    <h2>カメラで手を読みとります</h2>
+    <ul>
+      <li>カメラにうつった手の形を読みとって、マウスのかわりにします。</li>
+      <li>映像は、このブラウザの中だけで使います。どこにも送らず、保存もしません。</li>
+      <li>「手をやめる」を押すと、カメラは止まります。</li>
+    </ul>
+    <p><button type="button" id="camGo">はじめる</button><button type="button" id="camNo">やめておく</button></p>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <article class="panel" id="panel" hidden>
+    <button class="close" id="close" aria-label="閉じる">×</button>
+    <div class="panel-body" id="panelBody"></div>
+  </article>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
